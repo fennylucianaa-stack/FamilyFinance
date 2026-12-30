@@ -70,17 +70,58 @@ export default function App() {
         <div className="card"><h3 className="font-bold">Spending by member this month</h3>{MEMBERS.map(m => <p key={m}>{m}: {rp(sum(month.filter(t => t.member===m),'expense'))}</p>)}</div></>}
       {page==='Settings' && <div className="card"><p>Currency: Indonesian Rupiah (IDR)</p><p>Members: {MEMBERS.join(', ')}</p><p className="mt-2">Preview mode: data is cleared when you refresh. Cloud saving arrives in Phase 2.</p></div>}
     </main>
-    {form && <Form initial={form} onClose={() => setForm(null)} onSave={async t => {
- try {
-   await save(t);
-   setForm(null);
-   notify('Transaction saved');
- } catch (err) {
-   notify('Save failed: ' + err.message);
- }
-}}
-    {view && <Detail t={view} onClose={() => setView(null)}/>}
-    {del && <Modal title="Delete transaction?" onClose={() => setDel(null)}><p className="mb-4">“{del.name}” ({rp(del.amount)}) will be removed.</p><button className="btn w-full" onClick={() => { remove(del.id); setDel(null); notify('Transaction deleted') }}>Delete transaction</button></Modal>}
-    {toast && <div role="status" className="fixed bottom-4 right-4 z-50 bg-ink text-white rounded-xl px-4 py-3">{toast}</div>}
-  </div>
+   {form && (
+<Form
+       initial={form}
+       onClose={() => setForm(null)}
+       onSave={async t => {
+         try {
+           await save(t)
+           setForm(null)
+           notify('Transaction saved')
+         } catch (err) {
+           notify('Save failed: ' + err.message)
+         }
+       }}
+     />
+   )}
+   {view && (
+<Detail
+       t={view}
+       onClose={() => setView(null)}
+     />
+   )}
+   {del && (
+<Modal
+       title="Delete transaction?"
+       onClose={() => setDel(null)}
+>
+<p className="mb-4">
+         “{del.name}” ({rp(del.amount)}) will be removed.
+</p>
+<button
+         className="btn w-full"
+         onClick={async () => {
+           try {
+             await remove(del.id)
+             setDel(null)
+             notify('Transaction deleted')
+           } catch (err) {
+             notify('Delete failed: ' + err.message)
+           }
+         }}
+>
+         Delete transaction
+</button>
+</Modal>
+   )}
+   {toast && (
+<div
+       role="status"
+       className="fixed bottom-4 right-4 z-50 bg-ink text-white rounded-xl px-4 py-3"
+>
+       {toast}
+</div>
+   )}
+</div>
 }
