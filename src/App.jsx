@@ -219,7 +219,7 @@ function FamilyDashboard() {
 
         </div>
 
-        <nav className={${menu ? 'block' : 'hidden'} md:block mt-4 space-y-1}>
+        <nav className={" " + (menu ? "block" : "hidden") + " md:block mt-4 space-y-1"}>
 
           {NAV.map(([name, Icon]) => (
             <button
