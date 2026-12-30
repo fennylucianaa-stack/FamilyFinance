@@ -1,3 +1,4 @@
+import LoginPage from './LoginPage'
 import { useState } from 'react'
 import { LayoutDashboard, TrendingUp, TrendingDown, ArrowLeftRight, Users, BarChart3, Settings, Menu, Plus } from 'lucide-react'
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend } from 'recharts'
@@ -24,7 +25,7 @@ function Charts({ tx }) {
   </div>
 }
 
-export default function App() {
+function FamilyDashboard() {
   const { tx, save, remove, loading, error } = useStore()
   const [page, setPage] = useState('Dashboard')
   const [menu, setMenu] = useState(false)
@@ -124,4 +125,33 @@ export default function App() {
 </div>
    )}
 </div>
+}
+
+export default function App() {
+ const [session, setSession] = useState(null)
+ const [loading, setLoading] = useState(true)
+ useEffect(() => {
+   supabase.auth.getSession().then(({ data, error }) => {
+     if (error) console.error(error.message)
+     setSession(data.session)
+     setLoading(false)
+   })
+   const {
+     data: { subscription }
+   } = supabase.auth.onAuthStateChange((_event, newSession) => {
+     setSession(newSession)
+   })
+   return () => subscription.unsubscribe()
+ }, [])
+ if (loading) {
+   return (
+<div className="min-h-screen grid place-items-center bg-[#FFF6FA]">
+       Loading Family Finance...
+</div>
+   )
+ }
+ if (!session) {
+   return <LoginPage />
+ }
+ return <FamilyDashboard />
 }
