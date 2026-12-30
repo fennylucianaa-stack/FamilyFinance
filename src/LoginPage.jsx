@@ -35,10 +35,10 @@ export default function LoginPage() {
            ♡
 </div>
 <p className="text-sm font-semibold tracking-widest uppercase text-[#B96B8D]">
-           OUR FAMILY SPACE
+           FAMILY FINANCIAL MANAGER
 </p>
 <h1 className="text-3xl font-bold text-[#594451] mt-2">
-           Family Finance
+           Hutauruk Family
 </h1>
 <p className="text-sm text-[#907F88] mt-2">
            Manage Together. Grow Together.
@@ -87,7 +87,7 @@ export default function LoginPage() {
            disabled={loading}
            className="w-full rounded-xl bg-[#B96B8D] hover:bg-[#A85B7D] text-white font-semibold py-3 disabled:opacity-50"
 >
-           {loading ? 'Please wait...' : 'Unlock Family Finance'}
+           {loading ? 'Please wait...' : 'Unlock Family Financial Report'}
 </button>
 </form>
 <p className="text-center text-xs text-[#9B8490] mt-6">
