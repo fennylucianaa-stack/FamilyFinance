@@ -25,7 +25,7 @@ function Charts({ tx }) {
 }
 
 export default function App() {
-  const { tx, save, remove } = useStore()
+  const { tx, save, remove, loading, error } = useStore()
   const [page, setPage] = useState('Dashboard')
   const [menu, setMenu] = useState(false)
   const [form, setForm] = useState(null)
@@ -48,6 +48,16 @@ export default function App() {
       <nav className={`${menu?'block':'hidden'} md:block mt-4 space-y-1`}>{NAV.map(([n,Icon]) => <button key={n} onClick={() => { setPage(n); setMenu(false) }} className={`flex gap-3 w-full rounded-xl px-3 py-2 hover:bg-soft ${page===n?'bg-soft font-bold':''}`}><Icon size={20}/>{n}</button>)}</nav>
     </aside>
     <main className="flex-1 min-w-0 p-4 md:p-6 space-y-4">
+      {loading && (
+<div className="card text-center">
+   Loading family transactions...
+</div>
+)}
+{error && (
+<div className="card text-red-600">
+   Database Error: {error}
+</div>
+)}
       <div className="flex justify-between items-center gap-2"><h2 className="text-2xl font-bold">{page}</h2><button className="btn flex gap-1" onClick={() => setForm({type: page==='Income'?'income':'expense'})}><Plus/>Add transaction</button></div>
       {page==='Dashboard' && <><Stats items={[['Total family balance',sum(tx,'income')-sum(tx,'expense')],...monthStats]}/><Charts tx={tx}/>
         <div className="card"><div className="flex justify-between"><h2 className="font-bold">Recent transactions</h2><button className="text-rose1" onClick={() => setPage('Transactions')}>View all transactions</button></div><Rows items={recent} onView={setView}/></div></>}
@@ -60,7 +70,15 @@ export default function App() {
         <div className="card"><h3 className="font-bold">Spending by member this month</h3>{MEMBERS.map(m => <p key={m}>{m}: {rp(sum(month.filter(t => t.member===m),'expense'))}</p>)}</div></>}
       {page==='Settings' && <div className="card"><p>Currency: Indonesian Rupiah (IDR)</p><p>Members: {MEMBERS.join(', ')}</p><p className="mt-2">Preview mode: data is cleared when you refresh. Cloud saving arrives in Phase 2.</p></div>}
     </main>
-    {form && <Form initial={form} onClose={() => setForm(null)} onSave={t => { save(t); setForm(null); notify('Transaction saved') }}/>}
+    {form && <Form initial={form} onClose={() => setForm(null)} onSave={async t => {
+ try {
+   await save(t);
+   setForm(null);
+   notify('Transaction saved');
+ } catch (err) {
+   notify('Save failed: ' + err.message);
+ }
+}}
     {view && <Detail t={view} onClose={() => setView(null)}/>}
     {del && <Modal title="Delete transaction?" onClose={() => setDel(null)}><p className="mb-4">“{del.name}” ({rp(del.amount)}) will be removed.</p><button className="btn w-full" onClick={() => { remove(del.id); setDel(null); notify('Transaction deleted') }}>Delete transaction</button></Modal>}
     {toast && <div role="status" className="fixed bottom-4 right-4 z-50 bg-ink text-white rounded-xl px-4 py-3">{toast}</div>}
