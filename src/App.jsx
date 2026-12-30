@@ -1,7 +1,31 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
 import LoginPage from './LoginPage'
-import { useState } from 'react'
-import { LayoutDashboard, TrendingUp, TrendingDown, ArrowLeftRight, Users, BarChart3, Settings, Menu, Plus } from 'lucide-react'
-import { ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend } from 'recharts'
+import {
+ LayoutDashboard,
+ TrendingUp,
+ TrendingDown,
+ ArrowLeftRight,
+ Users,
+ BarChart3,
+ Settings,
+ Menu,
+ Plus
+} from 'lucide-react'
+import {
+ ResponsiveContainer,
+ BarChart,
+ Bar,
+ LineChart,
+ Line,
+ PieChart,
+ Pie,
+ Cell,
+ XAxis,
+ YAxis,
+ Tooltip,
+ Legend
+} from 'recharts'
 import { useStore } from './store'
 import { MEMBERS, rp, sum, today, lastMonths } from './lib'
 import List, { Rows } from './List'
