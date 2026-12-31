@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import {
   Wallet,
-  House,
+  Home,
   Coins,
   CreditCard,
   TrendingUp,
@@ -30,7 +30,7 @@ const categories = [
   {
     name: 'Property',
     description: 'House, land and real estate',
-    icon: House,
+    icon: Home,
     color: 'blue'
   },
   {
