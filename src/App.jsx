@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import LoginPage from './LoginPage'
+import NetWorth from './NetWorth'
 
 import {
   LayoutDashboard,
