@@ -9,7 +9,9 @@ export function Rows({ items, onView, onEdit, onDelete }) {
       <span className="font-semibold flex items-center gap-1">{t.name}{t.files.length>0 && <Paperclip size={14}/>}</span>
       <span className="block text-sm opacity-70">{fmtDate(t.date)}, {t.category}, {t.member}, {t.type}</span>
     </button>
-    <b className={t.type==='income'?'text-green-700':'text-rose1'}>{t.type==='income'?'+':'−'}{rp(t.amount)}</b>
+    <b className={t.type==='income'?'text-[#16865B]':'text-[#DC4C55]'}>
+ {t.type==='income'?'+':'−'}{rp(t.amount)}
+</b>
     {onEdit && <><button aria-label="Edit" onClick={() => onEdit(t)}><Pencil size={16}/></button><button aria-label="Delete" onClick={() => onDelete(t)}><Trash2 size={16}/></button></>}
   </li>)}</ul>
 }
