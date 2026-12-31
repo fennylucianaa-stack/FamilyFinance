@@ -13,7 +13,8 @@ import {
   Settings,
   Menu,
   Plus,
-  Wallet
+  Wallet,
+  Landmark
 } from 'lucide-react'
 
 import {
@@ -42,6 +43,7 @@ const NAV = [
   ['Income', TrendingUp],
   ['Expenses', TrendingDown],
   ['Transactions', ArrowLeftRight],
+  ['Asset & Net Worth', Landmark],
   ['Family Members', Users],
   ['Reports', BarChart3],
   ['Settings', Settings]
@@ -264,14 +266,17 @@ function FamilyDashboard() {
             {page}
           </h2>
 
-          <button
-            className="btn flex gap-1 items-center"
-            onClick={() =>
-              setForm({
-                type: page === 'Income' ? 'income' : 'expense'
-              })
-            }
-          >
+          {page !== 'Asset & Net Worth' && (
+<button
+   className="btn flex gap-1 items-center"
+   onClick={() =>
+     setForm({
+       type: page === 'Income' ? 'income' : 'expense'
+     })
+   }
+>
+
+)}
             <Plus size={18} />
             Add transaction
           </button>
@@ -410,6 +415,11 @@ function FamilyDashboard() {
           />
         )}
 
+         {/* ASSET & NET WORTH */}
+        {page === 'Asset & Net Worth' && (
+      <NetWorth />
+      )}
+          
         {/* FAMILY MEMBERS */}
         {page === 'Family Members' && <>
 
