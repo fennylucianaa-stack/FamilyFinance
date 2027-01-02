@@ -923,8 +923,7 @@ function FamilyDashboard() {
         {page === 'Property Portfolio' && (
           <PropertyPortfolio />
         )}
-
-        {/* FAMILY MEMBERS */}
+{/* FAMILY MEMBERS */}
 {page === 'Family Members' && (
   selectedMember ? (
     <PersonalWealth
@@ -933,53 +932,40 @@ function FamilyDashboard() {
       notify={notify}
     />
   ) : (
-    <>
-      <div className="grid md:grid-cols-3 gap-3">
+    <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
 
-        {MEMBERS.map(member => {
-          const memberTx = tx.filter(
-            t => t.member === member
-          )
+      {MEMBERS.map(member => (
+        <div
+          key={member}
+          className="bg-white border border-[#DCEAF7] rounded-3xl p-6 shadow-sm hover:shadow-md transition-shadow text-center"
+        >
 
-          return (
-            <div
-              key={member}
-              className="card border-t-4 border-t-[#0866B2]"
-            >
-              <h3 className="font-bold text-lg">
-                {member}
-              </h3>
+          <div className="w-24 h-24 mx-auto rounded-full bg-[#EAF4FF] flex items-center justify-center mb-5">
+            <Users
+              size={48}
+              strokeWidth={1.8}
+              className="text-[#0866B2]"
+            />
+          </div>
 
-              <p className="text-[#16865B] mt-2">
-                Income: {rp(sum(memberTx, 'income'))}
-              </p>
+          <h3 className="text-2xl font-bold text-[#174B78]">
+            {member}
+          </h3>
 
-              <p className="text-[#DC4C55]">
-                Expenses: {rp(sum(memberTx, 'expense'))}
-              </p>
+          <button
+            onClick={() => setSelectedMember(member)}
+            className="w-full mt-8 bg-[#0866B2] hover:bg-[#075596] text-white font-bold rounded-xl py-4 px-3 flex items-center justify-center gap-3 transition-colors"
+          >
+            <Wallet size={22} />
+            View Personal Wealth
+          </button>
 
-              <button
-                className="btn w-full mt-4"
-                onClick={() => setSelectedMember(member)}
-              >
-                <Wallet size={17} className="inline mr-2" />
-                View Personal Wealth
-              </button>
-            </div>
-          )
-        })}
+        </div>
+      ))}
 
-      </div>
-
-      <List
-        key="f"
-        tx={tx}
-        {...actions}
-      />
-    </>
+    </div>
   )
-)}
-        {/* REPORTS */}
+)}        {/* REPORTS */}
         {page === 'Reports' && <>
 
           <Stats items={monthStats} />
