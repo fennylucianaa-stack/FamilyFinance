@@ -303,7 +303,7 @@ function PersonalWealth({ memberName, onBack, notify }) {
   }
 
   const handleDelete = async asset => {
-    if (!window.confirm(Delete ${asset.asset_name}?)) return
+    if (!window.confirm('Delete ${asset.asset_name}?')) return
 
     const { error } = await supabase
       .from('personal_assets')
