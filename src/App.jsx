@@ -157,7 +157,467 @@ function Charts({ tx }) {
     </div>
   )
 }
+const WEALTH_CATEGORIES = [
+  'Savings',
+  'Stocks',
+  'Mutual Funds',
+  'Gold',
+  'Deposits',
+  'Property',
+  'Other Assets'
+]
 
+function PersonalWealth({ memberName, onBack, notify }) {
+  const [assets, setAssets] = useState([])
+  const [loadingAssets, setLoadingAssets] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+
+  const emptyForm = {
+    asset_name: '',
+    category: 'Savings',
+    institution: '',
+    account_number: '',
+    balance: '',
+    quantity: '',
+    unit: '',
+    current_price: '',
+    notes: ''
+  }
+
+  const [form, setForm] = useState(emptyForm)
+
+  const loadAssets = async () => {
+    setLoadingAssets(true)
+
+    const { data, error } = await supabase
+      .from('personal_assets')
+      .select('*')
+      .eq('member_name', memberName)
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      notify('Failed to load assets: ' + error.message)
+    } else {
+      setAssets(data || [])
+    }
+
+    setLoadingAssets(false)
+  }
+
+  useEffect(() => {
+    loadAssets()
+  }, [memberName])
+
+  const totalWealth = assets.reduce(
+    (total, asset) => total + Number(asset.balance || 0),
+    0
+  )
+
+  const categoryTotal = category =>
+    assets
+      .filter(asset => asset.category === category)
+      .reduce((total, asset) => total + Number(asset.balance || 0), 0)
+
+  const openAdd = () => {
+    setEditing(null)
+    setForm(emptyForm)
+    setShowForm(true)
+  }
+
+  const openEdit = asset => {
+    setEditing(asset)
+    setForm({
+      asset_name: asset.asset_name || '',
+      category: asset.category || 'Savings',
+      institution: asset.institution || '',
+      account_number: asset.account_number || '',
+      balance: asset.balance ?? '',
+      quantity: asset.quantity ?? '',
+      unit: asset.unit || '',
+      current_price: asset.current_price ?? '',
+      notes: asset.notes || ''
+    })
+    setShowForm(true)
+  }
+
+  const handleSave = async () => {
+    if (!form.asset_name.trim() || form.balance === '') {
+      notify('Please enter asset name and value')
+      return
+    }
+
+    setSaving(true)
+
+    try {
+      const { data: { user }, error: userError } =
+        await supabase.auth.getUser()
+
+      if (userError) throw userError
+      if (!user) throw new Error('Login session not found')
+
+      const payload = {
+        owner_id: user.id,
+        member_name: memberName,
+        asset_name: form.asset_name.trim(),
+        category: form.category,
+        institution: form.institution || null,
+        account_number: form.account_number || null,
+        balance: Number(form.balance),
+        quantity: form.quantity === '' ? null : Number(form.quantity),
+        unit: form.unit || null,
+        current_price: form.current_price === ''
+          ? null
+          : Number(form.current_price),
+        notes: form.notes || null,
+        updated_at: new Date().toISOString()
+      }
+
+      let result
+
+      if (editing) {
+        result = await supabase
+          .from('personal_assets')
+          .update(payload)
+          .eq('id', editing.id)
+      } else {
+        result = await supabase
+          .from('personal_assets')
+          .insert(payload)
+      }
+
+      if (result.error) throw result.error
+
+      setShowForm(false)
+      setEditing(null)
+      setForm(emptyForm)
+
+      await loadAssets()
+      notify('Personal asset saved successfully')
+    } catch (error) {
+      notify('Save failed: ' + error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async asset => {
+    if (!window.confirm(Delete ${asset.asset_name}?)) return
+
+    const { error } = await supabase
+      .from('personal_assets')
+      .delete()
+      .eq('id', asset.id)
+
+    if (error) {
+      notify('Delete failed: ' + error.message)
+      return
+    }
+
+    await loadAssets()
+    notify('Asset deleted')
+  }
+
+  return (
+    <div className="space-y-4">
+
+      <button
+        onClick={onBack}
+        className="text-[#0866B2] font-semibold text-sm"
+      >
+        ← Back to Family Members
+      </button>
+
+      {/* TOTAL WEALTH */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#0866B2] to-[#174B78] p-6 text-white shadow-lg">
+        <p className="text-blue-100 text-sm">
+          {memberName}'s Total Personal Wealth
+        </p>
+
+        <h2 className="text-3xl font-bold mt-3">
+          {rp(totalWealth)}
+        </h2>
+
+        <p className="text-xs text-blue-100 mt-2">
+          {assets.length} registered assets
+        </p>
+      </div>
+
+      {/* CATEGORY OVERVIEW */}
+      <div className="card">
+        <h3 className="font-bold mb-4">Asset Overview</h3>
+
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {WEALTH_CATEGORIES.map(category => (
+            <div
+              key={category}
+              className="bg-[#F3F8FE] rounded-xl p-3"
+            >
+              <p className="text-xs text-gray-500">
+                {category}
+              </p>
+
+              <p className="font-bold text-[#0866B2] mt-2 break-words">
+                {rp(categoryTotal(category))}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ASSET LIST */}
+      <div className="card">
+
+        <div className="flex justify-between items-center gap-2 mb-4">
+          <h3 className="font-bold">My Assets</h3>
+
+          <button
+            onClick={openAdd}
+            className="btn flex items-center gap-1"
+          >
+            <Plus size={17} />
+            Add Asset
+          </button>
+        </div>
+
+        {loadingAssets ? (
+          <p className="text-center py-6 text-gray-500">
+            Loading personal wealth...
+          </p>
+        ) : assets.length === 0 ? (
+          <div className="text-center py-8">
+            <Wallet
+              size={35}
+              className="mx-auto text-[#70A9D8] mb-3"
+            />
+            <p className="font-semibold">
+              No assets added yet
+            </p>
+            <p className="text-sm text-gray-500 mt-1">
+              Start by adding a bank account or another asset.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {assets.map(asset => (
+              <div
+                key={asset.id}
+                className="border border-[#DCEAF7] rounded-xl p-4"
+              >
+                <div className="flex justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold break-words">
+                      {asset.asset_name}
+                    </p>
+
+                    <p className="text-xs text-gray-500 mt-1">
+                      {asset.category}
+                      {asset.institution
+                        ? ` · ${asset.institution}`
+                        : ''}
+                    </p>
+
+                    {asset.account_number && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Account: {asset.account_number}
+                      </p>
+                    )}
+
+                    {asset.quantity != null && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Quantity: {asset.quantity} {asset.unit || ''}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <p className="font-bold text-[#0866B2]">
+                      {rp(asset.balance)}
+                    </p>
+
+                    <div className="flex gap-3 justify-end mt-3">
+                      <button
+                        onClick={() => openEdit(asset)}
+                        className="text-[#0866B2] text-xs font-semibold"
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(asset)}
+                        className="text-red-500 text-xs font-semibold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ADD / EDIT FORM */}
+      {showForm && (
+        <div className="card border-2 border-[#70A9D8] space-y-3">
+
+          <h3 className="font-bold text-lg">
+            {editing ? 'Edit Asset' : 'Add New Asset'}
+          </h3>
+
+          <div>
+            <label className="text-sm font-medium">
+              Asset Name *
+            </label>
+            <input
+              className="w-full border rounded-xl p-3 mt-1"
+              placeholder="Example: BCA Tahapan"
+              value={form.asset_name}
+              onChange={e =>
+                setForm({ ...form, asset_name: e.target.value })
+              }
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium">
+              Category *
+            </label>
+            <select
+              className="w-full border rounded-xl p-3 mt-1 bg-white"
+              value={form.category}
+              onChange={e =>
+                setForm({ ...form, category: e.target.value })
+              }
+            >
+              {WEALTH_CATEGORIES.map(category => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium">
+              Bank / Institution
+            </label>
+            <input
+              className="w-full border rounded-xl p-3 mt-1"
+              placeholder="Example: BCA, Mandiri, Bibit"
+              value={form.institution}
+              onChange={e =>
+                setForm({ ...form, institution: e.target.value })
+              }
+            />
+          </div>
+
+          {form.category === 'Savings' && (
+            <div>
+              <label className="text-sm font-medium">
+                Account Number (Optional)
+              </label>
+              <input
+                className="w-full border rounded-xl p-3 mt-1"
+                placeholder="Account number"
+                value={form.account_number}
+                onChange={e =>
+                  setForm({ ...form, account_number: e.target.value })
+                }
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="text-sm font-medium">
+              Current Value (IDR) *
+            </label>
+            <input
+              type="number"
+              min="0"
+              className="w-full border rounded-xl p-3 mt-1"
+              placeholder="Enter current value"
+              value={form.balance}
+              onChange={e =>
+                setForm({ ...form, balance: e.target.value })
+              }
+            />
+          </div>
+
+          {['Gold', 'Stocks', 'Mutual Funds'].includes(form.category) && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium">
+                  Quantity
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  className="w-full border rounded-xl p-3 mt-1"
+                  value={form.quantity}
+                  onChange={e =>
+                    setForm({ ...form, quantity: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">
+                  Unit
+                </label>
+                <input
+                  className="w-full border rounded-xl p-3 mt-1"
+                  placeholder="Gram / Lot / Unit"
+                  value={form.unit}
+                  onChange={e =>
+                    setForm({ ...form, unit: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="text-sm font-medium">
+              Notes
+            </label>
+            <textarea
+              className="w-full border rounded-xl p-3 mt-1"
+              rows="2"
+              placeholder="Additional information..."
+              value={form.notes}
+              onChange={e =>
+                setForm({ ...form, notes: e.target.value })
+              }
+            />
+          </div>
+
+          <div className="flex gap-2 pt-2">
+            <button
+              onClick={() => setShowForm(false)}
+              className="flex-1 border rounded-xl py-3"
+              disabled={saving}
+            >
+              Cancel
+            </button>
+
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="btn flex-1"
+            >
+              {saving ? 'Saving...' : 'Save Asset'}
+            </button>
+          </div>
+        </div>
+      )}
+
+    </div>
+  )
+}
 // FAMILY DASHBOARD
 function FamilyDashboard() {
   const { tx, save, remove, loading, error } = useStore()
@@ -168,6 +628,7 @@ function FamilyDashboard() {
   const [view, setView] = useState(null)
   const [del, setDel] = useState(null)
   const [toast, setToast] = useState('')
+  const [selectedMember, setSelectedMember] = useState(null)
 
   const notify = message => {
     setToast(message)
@@ -276,7 +737,7 @@ function FamilyDashboard() {
             {page}
           </h2>
 
-          {!['Asset & Net Worth', 'Property Portfolio'].includes(page) && (
+          {!['Asset & Net Worth', 'Property Portfolio', 'Family Members'].includes(page) && (
             <button
               className="btn flex gap-1 items-center"
               onClick={() =>
@@ -435,47 +896,60 @@ function FamilyDashboard() {
         )}
 
         {/* FAMILY MEMBERS */}
-        {page === 'Family Members' && <>
+{page === 'Family Members' && (
+  selectedMember ? (
+    <PersonalWealth
+      memberName={selectedMember}
+      onBack={() => setSelectedMember(null)}
+      notify={notify}
+    />
+  ) : (
+    <>
+      <div className="grid md:grid-cols-3 gap-3">
 
-          <div className="grid md:grid-cols-3 gap-3">
+        {MEMBERS.map(member => {
+          const memberTx = tx.filter(
+            t => t.member === member
+          )
 
-            {MEMBERS.map(member => {
-              const memberTx = tx.filter(
-                t => t.member === member
-              )
+          return (
+            <div
+              key={member}
+              className="card border-t-4 border-t-[#0866B2]"
+            >
+              <h3 className="font-bold text-lg">
+                {member}
+              </h3>
 
-              return (
-                <div
-                  key={member}
-                  className="card border-t-4 border-t-[#0866B2]"
-                >
+              <p className="text-[#16865B] mt-2">
+                Income: {rp(sum(memberTx, 'income'))}
+              </p>
 
-                  <h3 className="font-bold">
-                    {member}
-                  </h3>
+              <p className="text-[#DC4C55]">
+                Expenses: {rp(sum(memberTx, 'expense'))}
+              </p>
 
-                  <p className="text-[#16865B]">
-                    Income: {rp(sum(memberTx, 'income'))}
-                  </p>
+              <button
+                className="btn w-full mt-4"
+                onClick={() => setSelectedMember(member)}
+              >
+                <Wallet size={17} className="inline mr-2" />
+                View Personal Wealth
+              </button>
+            </div>
+          )
+        })}
 
-                  <p className="text-[#DC4C55]">
-                    Expenses: {rp(sum(memberTx, 'expense'))}
-                  </p>
+      </div>
 
-                </div>
-              )
-            })}
-
-          </div>
-
-          <List
-            key="f"
-            tx={tx}
-            {...actions}
-          />
-
-        </>}
-
+      <List
+        key="f"
+        tx={tx}
+        {...actions}
+      />
+    </>
+  )
+)}
         {/* REPORTS */}
         {page === 'Reports' && <>
 
