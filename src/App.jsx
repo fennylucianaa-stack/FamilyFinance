@@ -210,6 +210,25 @@ function PersonalWealth({ memberName, onBack, notify }) {
     loadAssets()
   }, [memberName])
 
+  const lastUpdated = assets.length
+  ? assets.reduce((latest, asset) => {
+      const current = new Date(asset.updated_at || asset.created_at)
+
+      return !latest || current > latest ? current : latest
+    }, null)
+  : null
+
+const formattedLastUpdated = lastUpdated
+  ? new Intl.DateTimeFormat('id-ID', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: 'Asia/Jakarta'
+    }).format(lastUpdated) + ' WIB'
+  : 'No updates yet'
   const totalWealth = assets.reduce(
     (total, asset) => total + Number(asset.balance || 0),
     0
@@ -340,8 +359,18 @@ function PersonalWealth({ memberName, onBack, notify }) {
         </h2>
 
         <p className="text-xs text-blue-100 mt-2">
-          {assets.length} registered assets
-        </p>
+  {assets.length} registered assets
+</p>
+
+<div className="border-t border-white/20 mt-4 pt-3 flex items-center gap-2">
+  <span className="text-blue-100 text-xs">
+    Last updated:
+  </span>
+
+  <span className="text-white text-xs font-semibold">
+    {formattedLastUpdated}
+  </span>
+</div>
       </div>
 
       {/* CATEGORY OVERVIEW */}
